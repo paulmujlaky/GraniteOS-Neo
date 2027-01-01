@@ -199,6 +199,10 @@ pub const Toplevel = struct {
 
         };
 
+        // The scene lays the content out on each commit, which ours must come after.
+        self.commit.link.remove();
+        surface.surface.events.commit.add(&self.commit);
+
         self.window = window;
         window.open(surface.geometry.width, surface.geometry.height, self.toplevel.requested.fullscreen, self.toplevel.requested.maximized);
 
@@ -358,7 +362,14 @@ pub const Popup = struct {
     /// Keeps it on its window's display.
     fn unconstrain(self: *Popup) void {
 
-        const output = self.window.output orelse return;
+        const output = self.window.output orelse {
+
+            // The app waits for an answer, display or not.
+            _ = self.popup.base.scheduleConfigure();
+            return;
+
+        };
+
         const work = output.work();
         const inner = self.window.inner();
 

@@ -9,6 +9,9 @@ const wlr = @import("wlroots");
 
 const gpa = std.heap.c_allocator;
 
+/// Apps choose where their surfaces go and how large they are, so both are kept within a range that is safe to add up.
+const far = 1 << 28;
+
 /// How an app's surfaces are drawn.
 pub const Fit = struct {
 
@@ -26,13 +29,13 @@ pub const Fit = struct {
 
     fn x(self: Fit, value: i32) i32 {
 
-        return stretched(value - self.clip.x, self.across);
+        return stretched(value, self.clip.x, self.across);
 
     }
 
     fn y(self: Fit, value: i32) i32 {
 
-        return stretched(value - self.clip.y, self.down);
+        return stretched(value, self.clip.y, self.down);
 
     }
 
@@ -64,8 +67,8 @@ fn place(tree: *wlr.SceneTree, x: i32, y: i32, fit: Fit) void {
 
                 .x = x,
                 .y = y,
-                .width = surface.current.width,
-                .height = surface.current.height,
+                .width = @min(surface.current.width, far),
+                .height = @min(surface.current.height, far),
 
             };
 
@@ -83,8 +86,11 @@ fn place(tree: *wlr.SceneTree, x: i32, y: i32, fit: Fit) void {
             const child = wlr.SceneTree.fromNode(node);
             const at = (offset(child) orelse continue).current;
 
-            node.setPosition(fit.x(x + at.x) - fit.x(x), fit.y(y + at.y) - fit.y(y));
-            place(child, x + at.x, y + at.y, fit);
+            const left = std.math.clamp(x +| at.x, -far, far);
+            const top = std.math.clamp(y +| at.y, -far, far);
+
+            node.setPosition(fit.x(left) - fit.x(x), fit.y(top) - fit.y(y));
+            place(child, left, top, fit);
 
         },
         else => {},
@@ -235,8 +241,11 @@ pub const Still = struct {
 
 };
 
-fn stretched(value: i32, by: f64) i32 {
+/// How far `value` lies past `from` once stretched.
+fn stretched(value: i32, from: i32, by: f64) i32 {
 
-    return @intFromFloat(@round(@as(f64, @floatFromInt(value)) * by));
+    const length = (@as(f64, @floatFromInt(value)) - @as(f64, @floatFromInt(from))) * by;
+
+    return @intFromFloat(@round(std.math.clamp(length, -far, far)));
 
 }

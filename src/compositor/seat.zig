@@ -51,6 +51,7 @@ pub const Seat = struct {
     request_set_primary: wl.Listener(*wlr.Seat.event.RequestSetPrimarySelection) = .init(onSetPrimary),
     request_start_drag: wl.Listener(*wlr.Seat.event.RequestStartDrag) = .init(onRequestDrag),
     start_drag: wl.Listener(*wlr.Drag) = .init(onStartDrag),
+    grab_end: wl.Listener(*wlr.Seat.KeyboardGrab) = .init(onGrabEnd),
     icon_gone: wl.Listener(*wlr.Drag.Icon) = .init(onIconGone),
 
     pub fn init(self: *Seat) !void {
@@ -88,6 +89,7 @@ pub const Seat = struct {
         wlr_seat.events.request_set_primary_selection.add(&self.request_set_primary);
         wlr_seat.events.request_start_drag.add(&self.request_start_drag);
         wlr_seat.events.start_drag.add(&self.start_drag);
+        wlr_seat.events.keyboard_grab_end.add(&self.grab_end);
 
         server.backend.events.new_input.add(&self.new_input);
 
@@ -109,6 +111,7 @@ pub const Seat = struct {
             "request_set_primary",
             "request_start_drag",
             "start_drag",
+            "grab_end",
 
         }) |name| @field(self, name).link.remove();
 
@@ -127,6 +130,8 @@ pub const Seat = struct {
         if (self.back == null) promote(window);
 
         if (self.focused == window) return;
+
+        self.closeMenus();
 
         const old = self.focused;
         self.focused = window;
@@ -152,6 +157,7 @@ pub const Seat = struct {
 
         }
 
+        self.closeMenus();
         self.wlr_seat.keyboardNotifyClearFocus();
 
         for (server.recent.items) |window| {
@@ -168,6 +174,23 @@ pub const Seat = struct {
     pub fn forget(self: *Seat, window: *Window) void {
 
         if (self.focused == window) self.focused = null;
+
+    }
+
+    /// Closes an app's open menus, which hold on to the keyboard.
+    fn closeMenus(self: *Seat) void {
+
+        if (self.wlr_seat.drag == null and self.wlr_seat.pointerHasGrab()) self.wlr_seat.pointerEndGrab();
+
+    }
+
+    /// A menu or drag let go of the keyboard, which may have changed hands meanwhile.
+    fn onGrabEnd(listener: *wl.Listener(*wlr.Seat.KeyboardGrab), _: *wlr.Seat.KeyboardGrab) void {
+
+        const self: *Seat = @fieldParentPtr("grab_end", listener);
+
+        if (self.borrower) |surface| return self.enter(surface);
+        if (self.focused) |window| self.enter(window.mainSurface());
 
     }
 

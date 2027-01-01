@@ -185,6 +185,10 @@ pub const X11Window = struct {
 
         const window = try Window.create(.{ .x11 = self }, main);
 
+        // The scene lays the content out on each commit, which ours must come after.
+        self.commit.link.remove();
+        main.events.commit.add(&self.commit);
+
         self.window = window;
         window.open(surface.width, surface.height, surface.fullscreen, surface.maximized_horz and surface.maximized_vert);
 

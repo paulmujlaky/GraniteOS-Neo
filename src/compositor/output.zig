@@ -28,6 +28,9 @@ pub const Output = struct {
     /// The bare desktop behind every window.
     backdrop: *wlr.SceneRect,
 
+    /// Where it last was in the layout, which moves its windows along with it.
+    spot: ?Area = null,
+
     /// Part of the layout, rather than switched off.
     placed: bool = false,
 
@@ -143,6 +146,8 @@ pub const Output = struct {
         self.placed = false;
 
         const old = self.area();
+
+        self.spot = null;
         server.layout.remove(self.wlr_output);
 
         const next = server.focusedOutput();
@@ -184,13 +189,7 @@ pub const Output = struct {
     /// Keeps a window where it was relative to its display.
     fn shift(window: *@import("window.zig").Window, from_area: Area, to_area: Area) void {
 
-        const x = to_area.x - from_area.x;
-        const y = to_area.y - from_area.y;
-
-        window.area.x += x;
-        window.area.y += y;
-        window.restore.x += x;
-        window.restore.y += y;
+        window.shift(to_area.x - from_area.x, to_area.y - from_area.y);
 
     }
 
@@ -218,9 +217,18 @@ pub const Output = struct {
 
     }
 
+    /// Follows the layout after it changes.
     pub fn refit(self: *Output) void {
 
         const whole = self.area();
+
+        if (self.spot) |old| for (server.stack.items) |window| {
+
+            if (window.output == self) shift(window, old, whole);
+
+        };
+
+        self.spot = whole;
 
         self.backdrop.node.setPosition(whole.x, whole.y);
         self.backdrop.setSize(@max(whole.width, 1), @max(whole.height, 1));

@@ -32,6 +32,9 @@ const least_height = 80;
 /// How far a window must stay inside the displays, so that it can be dragged back.
 const reach = 48;
 
+/// Larger sizes than this are an app's mistake, or its way to say that it has no limit.
+const most = 32767;
+
 /// The app's side of a window.
 pub const App = union(enum) {
 
@@ -114,7 +117,7 @@ pub const Window = struct {
         self.reshape();
         self.frame.label.set(self.title());
 
-        const size = self.frame.insets().around(.{ .width = width, .height = height });
+        const size = self.frame.insets().around(.{ .width = bounded(width), .height = bounded(height) });
         self.area = self.spot(size, above);
         self.restore = self.area;
 
@@ -211,7 +214,20 @@ pub const Window = struct {
 
         switch (self.app) {
 
-            .wayland => |app| return app.toplevel.base.geometry,
+            .wayland => |app| {
+
+                const geometry = &app.toplevel.base.geometry;
+
+                return .{
+
+                    .x = std.math.clamp(geometry.x, -most, most),
+                    .y = std.math.clamp(geometry.y, -most, most),
+                    .width = bounded(geometry.width),
+                    .height = bounded(geometry.height),
+
+                };
+
+            },
             .x11 => {
 
                 const state = &self.mainSurface().current;
@@ -220,8 +236,8 @@ pub const Window = struct {
 
                     .x = 0,
                     .y = 0,
-                    .width = state.width,
-                    .height = state.height,
+                    .width = bounded(state.width),
+                    .height = bounded(state.height),
 
                 };
 
@@ -254,18 +270,18 @@ pub const Window = struct {
 
             .wayland => |app| .{
 
-                .min_width = app.toplevel.current.min_width,
-                .min_height = app.toplevel.current.min_height,
-                .max_width = app.toplevel.current.max_width,
-                .max_height = app.toplevel.current.max_height,
+                .min_width = bounded(app.toplevel.current.min_width),
+                .min_height = bounded(app.toplevel.current.min_height),
+                .max_width = bounded(app.toplevel.current.max_width),
+                .max_height = bounded(app.toplevel.current.max_height),
 
             },
             .x11 => |app| if (app.surface.size_hints) |hints| .{
 
-                .min_width = @max(hints.min_width, 0),
-                .min_height = @max(hints.min_height, 0),
-                .max_width = @max(hints.max_width, 0),
-                .max_height = @max(hints.max_height, 0),
+                .min_width = bounded(hints.min_width),
+                .min_height = bounded(hints.min_height),
+                .max_width = bounded(hints.max_width),
+                .max_height = bounded(hints.max_height),
 
             } else .{},
 
@@ -445,6 +461,8 @@ pub const Window = struct {
 
         const output = self.output orelse return;
 
+        server.pointer.letGo(self);
+
         if (self.tile == .free) self.restore = self.area;
 
         self.tile = to;
@@ -452,7 +470,7 @@ pub const Window = struct {
         self.tellState();
 
         self.request(if (to == .free) self.restore.within(output.work()) else to.zone(output.work()));
-        self.begin(self.look, null, motion.resize);
+        self.glide();
 
     }
 
@@ -488,6 +506,8 @@ pub const Window = struct {
 
         const output = self.output orelse return;
 
+        server.pointer.letGo(self);
+
         if (on and self.tile == .free) self.restore = self.area;
 
         self.fullscreen = on;
@@ -495,7 +515,7 @@ pub const Window = struct {
         self.tellState();
 
         self.request(if (on) output.area() else if (self.tile == .free) self.restore.within(output.work()) else self.tile.zone(output.work()));
-        self.begin(self.look, null, motion.resize);
+        self.glide();
 
         if (on) self.raise();
 
@@ -537,14 +557,13 @@ pub const Window = struct {
     pub fn cross(self: *Window, to: *Output, as: Tile) void {
 
         const from = self.output orelse return;
+        const look = self.look;
         const old = from.work();
         const new = to.work();
 
-        self.restore.x += new.x - old.x;
-        self.restore.y += new.y - old.y;
-        self.area.x += new.x - old.x;
-        self.area.y += new.y - old.y;
+        server.pointer.letGo(self);
 
+        self.shift(new.x - old.x, new.y - old.y);
         self.setOutput(to);
         self.forgetHome();
 
@@ -552,11 +571,26 @@ pub const Window = struct {
 
             self.tile = as;
             self.reshape();
+            self.tellState();
 
         }
 
         self.settle();
-        self.begin(self.look, null, motion.resize);
+        self.look = look;
+        self.glide();
+
+    }
+
+    /// Moves it, and everywhere it may go back to, by this much.
+    pub fn shift(self: *Window, x: i32, y: i32) void {
+
+        self.area.x += x;
+        self.area.y += y;
+        self.restore.x += x;
+        self.restore.y += y;
+
+        if (self.right) |*right| right.* += x;
+        if (self.bottom) |*bottom| bottom.* += y;
 
     }
 
@@ -768,6 +802,13 @@ pub const Window = struct {
 
     }
 
+    /// Moves to rest from how it looks now, if anyone can see it.
+    fn glide(self: *Window) void {
+
+        if (self.visible()) self.begin(self.look, null, motion.resize) else self.updateVisible();
+
+    }
+
     /// Starts moving to `to`, or to rest, from `from`.
     pub fn begin(self: *Window, from: Look, to: ?Look, length: i64) void {
 
@@ -792,6 +833,8 @@ pub const Window = struct {
 
     /// Leaves the screen by way of `to`.
     pub fn depart(self: *Window, to: Look, length: i64) void {
+
+        server.pointer.letGo(self);
 
         self.begin(self.look, to, length);
         self.leaving = true;
@@ -1010,5 +1053,12 @@ pub const Ghost = struct {
 fn scaled(length: i32, scale: f64) i32 {
 
     return @import("frame.zig").scaled(tile.float(length), scale);
+
+}
+
+/// A length from an app, brought into a range that is safe to reckon with.
+fn bounded(length: i32) i32 {
+
+    return std.math.clamp(length, 0, most);
 
 }

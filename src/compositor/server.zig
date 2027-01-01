@@ -66,6 +66,9 @@ pub const Server = struct {
     /// Run once started, and again on Ctrl+Alt+T, until there is a shell.
     command: ?[*:0]const u8 = null,
 
+    /// A new renderer is on its way, after the last one was lost.
+    rebuilding: bool = false,
+
     lost: wl.Listener(void) = .init(onLost),
     new_output: wl.Listener(*wlr.Output) = .init(onOutput),
     layout_change: wl.Listener(*wlr.OutputLayout) = .init(onLayoutChange),
@@ -217,9 +220,11 @@ pub const Server = struct {
         }) |name| @field(self, name).link.remove();
 
         self.seat.deinit();
+
+        // Displays look for the pointer as they go.
+        self.backend.destroy();
         self.pointer.deinit();
 
-        self.backend.destroy();
         self.scene.tree.node.destroy();
         self.allocator.destroy();
         self.renderer.destroy();
@@ -566,12 +571,26 @@ pub const Server = struct {
 
     }
 
-    /// Builds the renderer again after the graphics driver resets, as it may on waking from suspend.
+    /// The graphics driver reset, as it may on waking from suspend.
     fn onLost(listener: *wl.Listener(void)) void {
 
         const self: *Server = @fieldParentPtr("lost", listener);
 
+        if (self.rebuilding) return;
+
         log.warn("the graphics driver reset", .{});
+
+        // The old renderer is still in the middle of telling us, so it cannot go yet.
+        _ = self.wl_server.getEventLoop().addIdle(*Server, rebuild, self) catch return log.err("no memory to start drawing again", .{});
+
+        self.rebuilding = true;
+
+    }
+
+    /// Replaces the renderer and everything made with it.
+    fn rebuild(self: *Server) void {
+
+        self.rebuilding = false;
 
         const renderer = fx.createRenderer(self.backend) catch return log.err("could not start drawing again", .{});
 
@@ -701,10 +720,25 @@ pub const Server = struct {
         _ = std.c.sigemptyset(&none);
         _ = std.c.sigprocmask(std.c.SIG.SETMASK, &none, null);
 
+        ignorePipes(false);
+
         _ = std.c.setsid();
         _ = execvp(arguments[0].?, arguments);
 
         std.c._exit(127);
+
+    }
+
+    /// Keeps writing to an app that has gone away, as when it pastes, from ending the program.
+    pub fn ignorePipes(ignore: bool) void {
+
+        std.posix.sigaction(.PIPE, &.{
+
+            .handler = .{ .handler = if (ignore) std.posix.SIG.IGN else std.posix.SIG.DFL },
+            .mask = std.posix.sigemptyset(),
+            .flags = 0,
+
+        }, null);
 
     }
 

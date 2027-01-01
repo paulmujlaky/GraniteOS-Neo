@@ -15,6 +15,7 @@ extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int
 pub fn main(init: std.process.Init.Minimal) !void {
 
     wlr.log.init(.err, null);
+    Server.ignorePipes(true);
 
     try server.init();
     defer server.deinit();

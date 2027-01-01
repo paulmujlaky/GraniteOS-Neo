@@ -199,6 +199,18 @@ pub const Pointer = struct {
 
     }
 
+    /// Ends a drag of `window` that something else has overtaken, such as a shortcut.
+    pub fn letGo(self: *Pointer, window: *Window) void {
+
+        if (self.grab != .move and self.grab != .resize or self.grab.of() != window) return;
+
+        if (self.grab == .resize and window.app == .wayland) _ = window.app.wayland.toplevel.setResizing(false);
+
+        self.grab = .none;
+        self.guide.clear();
+
+    }
+
     fn show(self: *Pointer, name: [*:0]const u8) void {
 
         self.ours = true;
@@ -604,6 +616,9 @@ pub const Pointer = struct {
 
                 if (held.aim != .free) {
 
+                    // The guide showed on the pointer's display, which need not be the one under most of the window.
+                    if (server.outputAt(self.cursor.x, self.cursor.y)) |output| held.window.setOutput(output);
+
                     held.window.snap(held.aim);
                     self.guide.clear();
 
@@ -649,7 +664,12 @@ pub const Pointer = struct {
     /// Whether a button went down in `window` and is still held.
     fn heldBy(self: *const Pointer, window: *const Window) bool {
 
-        return self.grab == .app and self.grab.app.surface.getRootSurface() == window.mainSurface();
+        if (self.grab != .app) return false;
+
+        // The surface may be gone by now, and during drag and drop the button belongs to that.
+        const surface = server.seat.wlr_seat.pointer_state.focused_surface orelse return false;
+
+        return surface == self.grab.app.surface and surface.getRootSurface() == window.mainSurface();
 
     }
 
