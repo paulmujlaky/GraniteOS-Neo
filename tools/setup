@@ -1,0 +1,13 @@
+#!/bin/bash
+# Prepares an Arch WSL distro as the build host, on the same snapshot as the image.
+set -euo pipefail
+
+version=$(cat "$(dirname "$0")/../image/mkosi.version")
+snapshot=${version:0:4}/${version:4:2}/${version:6:2}
+
+echo "Server = https://archive.archlinux.org/repos/$snapshot/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
+
+pacman-key --init
+pacman-key --populate archlinux
+pacman -Syyuu --noconfirm
+pacman -S --needed --noconfirm btrfs-progs cpio dosfstools erofs-utils mkosi mtools qemu-img systemd-ukify

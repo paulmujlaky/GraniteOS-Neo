@@ -1,0 +1,9 @@
+[Unit]
+Description=Reboot After a Failed Update
+DefaultDependencies=no
+# Set by systemd-boot only while an update is still on trial.
+ConditionPathExists=/sys/firmware/efi/efivars/LoaderBootCountPath-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+
+[Service]
+Type=oneshot
+ExecStart=systemctl reboot --force

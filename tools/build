@@ -1,0 +1,46 @@
+#!/bin/bash
+# Usage: tools/build [version] [mkosi options...]
+set -euo pipefail
+
+# A private mount namespace, for the /etc overlay below.
+if [ -z "${NEO_NAMESPACE:-}" ]; then
+
+	NEO_NAMESPACE=1 exec unshare --mount bash "$0" "$@"
+
+fi
+
+repo=$(realpath "$(dirname "$0")/..")
+version=${1:-$(cat "$repo/image/mkosi.version")}
+shift || true
+
+date=${version%.*}
+snapshot=${date:0:4}/${date:4:2}/${date:6:2}
+epoch=$(($(date -ud "$date" +%s) + ${version#*.}))
+output=${NEO_OUTPUT:-/var/lib/neo-build}/$version
+
+work=$(mktemp -d /var/tmp/neo-XXXXXX)
+trap 'umount --lazy /etc; rm -rf "$work"' EXIT
+
+# mkosi cannot follow WSL's resolv.conf symlink, and WSL restores it for every new session.
+mkdir "$work/upper" "$work/overlay"
+mount -t overlay -o "lowerdir=/etc,upperdir=$work/upper,workdir=$work/overlay" overlay /etc
+cp --remove-destination "$(realpath /etc/resolv.conf)" /etc/resolv.conf
+
+# Windows drives lose file modes, so build from a copy with known ones.
+cp -r "$repo/image" "$work"
+find "$work/image" -type d -exec chmod 755 {} +
+find "$work/image" -type f -exec chmod 644 {} +
+find "$work/image" \( -name mkosi.postinst.chroot -o -name mkosi.finalize \) -exec chmod 755 {} +
+
+mkdir -p "$output" /var/cache/neo-packages
+mkosi --directory "$work/image" --force \
+	--image-version "$version" \
+	--snapshot "$snapshot" \
+	--source-date-epoch "$epoch" \
+	--package-cache-directory /var/cache/neo-packages \
+	--workspace-directory /var/tmp \
+	--output-directory "$output" \
+	"$@" build
+
+cd "$output"
+sha256sum "neo_$version.root.raw" "neo_$version.efi" > SHA256SUMS

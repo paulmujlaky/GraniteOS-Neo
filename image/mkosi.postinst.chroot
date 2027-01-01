@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+
+echo 'en_US.UTF-8 UTF-8' > /etc/locale.gen
+locale-gen
+
+passwd --lock root
+
+# Empty rather than "uninitialized", which would re-enable every unit on first boot.
+: > /etc/machine-id
+
+# The image ships a complete cache. A copy written at boot would outlive it in the /etc overlay.
+systemctl mask ldconfig.service
+
+# Shown in the boot menu and at login.
+sed -i -e 's/^NAME=.*/NAME="GraniteOS Neo"/' -e 's/^PRETTY_NAME=.*/PRETTY_NAME="GraniteOS Neo"/' /usr/lib/os-release

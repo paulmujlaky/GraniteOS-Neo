@@ -1,0 +1,16 @@
+[Transfer]
+ProtectVersion=%A
+Verify=no
+
+[Source]
+Type=url-file
+Path=file:///var/lib/neo/updates
+MatchPattern=neo_@v.root.raw
+
+[Target]
+Type=partition
+Path=auto
+MatchPattern=neo_@v
+MatchPartitionType=root
+ReadOnly=1
+InstancesMax=2

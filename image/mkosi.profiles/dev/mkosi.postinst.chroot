@@ -1,0 +1,5 @@
+#!/bin/bash
+set -euo pipefail
+
+# Test account: neo / neo. The hash is fixed so that builds stay reproducible.
+useradd --uid 1000 --groups wheel --no-create-home --password '$6$graniteosneo$5mhahx.9ajRF46psp2XRa23uo.ZfS.yfQR7hesouVND6Oobp16TEvzCQ0zBm1Dl8oW/THeCnIpiyT9PoXrfG20' neo

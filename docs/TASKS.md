@@ -4,11 +4,11 @@ Reach a system usable for real work by Milestone 4, then widen.
 
 ## Milestone 1: Image
 
-- [ ] Settle the image tools and disk layout.
-- [ ] Reproducible image from a pinned Arch snapshot and the LTS kernel.
-- [ ] Boot in VMware.
+- [x] Settle the image tools and disk layout.
+- [x] Reproducible image from a pinned Arch snapshot and the LTS kernel.
+- [x] Boot in VMware.
 - [ ] Boot on the RTX 2060 desktop from an external drive.
-- [ ] Update to a new image, and roll back from a broken one.
+- [x] Update to a new image, and roll back from a broken one.
 
 ## Milestone 2: Compositor
 

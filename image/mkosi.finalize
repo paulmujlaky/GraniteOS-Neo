@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+
+# /var starts empty on a new install and is filled from here.
+rm -rf "$BUILDROOT"/var/cache/* "$BUILDROOT"/var/log/*
+mkdir -p "$BUILDROOT/usr/share/factory"
+cp -a "$BUILDROOT/var" "$BUILDROOT/usr/share/factory/var"

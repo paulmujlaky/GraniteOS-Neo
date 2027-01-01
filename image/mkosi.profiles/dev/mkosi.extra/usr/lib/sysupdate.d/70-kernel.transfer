@@ -1,0 +1,18 @@
+[Transfer]
+ProtectVersion=%A
+Verify=no
+
+[Source]
+Type=url-file
+Path=file:///var/lib/neo/updates
+MatchPattern=neo_@v.efi
+
+[Target]
+Type=regular-file
+Path=/EFI/Linux
+PathRelativeTo=boot
+MatchPattern=neo_@v+@l-@d.efi neo_@v+@l.efi neo_@v.efi
+Mode=0644
+TriesLeft=3
+TriesDone=0
+InstancesMax=2

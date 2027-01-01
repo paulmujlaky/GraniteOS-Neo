@@ -1,0 +1,3 @@
+PARTLABEL=neo-data /var btrfs subvol=var,compress=zstd:1,x-initrd.mount 0 0
+PARTLABEL=neo-data /home btrfs subvol=home,compress=zstd:1 0 0
+overlay /etc overlay lowerdir=/sysroot/etc,upperdir=/sysroot/var/lib/etc/upper,workdir=/sysroot/var/lib/etc/work,x-initrd.mount,x-systemd.requires-mounts-for=/sysroot/var 0 0
