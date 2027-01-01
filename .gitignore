@@ -1,1 +1,4 @@
+.zig-cache
 AGENTS.md
+zig-out
+zig-pkg

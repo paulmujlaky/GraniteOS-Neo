@@ -1,0 +1,49 @@
+.{
+
+    .name = .neo,
+    .version = "0.0.0",
+    .fingerprint = 0x788fdc135ee68844,
+    .minimum_zig_version = "0.17.0",
+
+    .paths = .{
+
+        "build.zig",
+        "build.zig.zon",
+        "src",
+
+    },
+
+    // The wlroots bindings, wlroots, and SceneFX must be upgraded together.
+    .dependencies = .{
+
+        .pixman = .{
+
+            .url = "https://codeberg.org/ifreund/zig-pixman/archive/v0.4.0.tar.gz",
+            .hash = "pixman-0.4.0-LClMn_eWAAAa2zACATDpPwjuI5fWlO5cBp_F_M33hnNZ",
+
+        },
+
+        .wayland = .{
+
+            .url = "https://codeberg.org/ifreund/zig-wayland/archive/v0.7.0.tar.gz",
+            .hash = "wayland-0.7.0-lQa1kuP8AQD5dW7_o-VKLVD_QbqXe7Zob78r2su7Pyex",
+
+        },
+
+        .wlroots = .{
+
+            .url = "https://codeberg.org/ifreund/zig-wlroots/archive/v0.20.3.tar.gz",
+            .hash = "wlroots-0.20.3-jmOlcsh0BACce9rpfvzUI4V3AalGg9GE0QQkvRFoHo1c",
+
+        },
+
+        .xkbcommon = .{
+
+            .url = "https://codeberg.org/ifreund/zig-xkbcommon/archive/v0.5.0.tar.gz",
+            .hash = "xkbcommon-0.5.0-VDqIe8y3AgDU-cGL02xZplwABH3WbpTimrrgbgTgD_3g",
+
+        },
+
+    },
+
+}
