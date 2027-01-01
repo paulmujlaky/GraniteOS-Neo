@@ -27,17 +27,19 @@ mount -t overlay -o "lowerdir=/etc,upperdir=$work/upper,workdir=$work/overlay" o
 cp --remove-destination "$(realpath /etc/resolv.conf)" /etc/resolv.conf
 
 # Windows drives lose file modes, so build from a copy with known ones.
-cp -r "$repo/image" "$work"
-find "$work/image" -type d -exec chmod 755 {} +
-find "$work/image" -type f -exec chmod 644 {} +
-find "$work/image" \( -name mkosi.postinst.chroot -o -name mkosi.finalize \) -exec chmod 755 {} +
+mkdir "$work/neo"
+cp -r "$repo"/{build.zig,build.zig.zon,image,src} "$work/neo"
+find "$work/neo" -type d -exec chmod 755 {} +
+find "$work/neo" -type f -exec chmod 644 {} +
+find "$work/neo/image" \( -name mkosi.build.chroot -o -name mkosi.postinst.chroot -o -name mkosi.finalize \) -exec chmod 755 {} +
 
-mkdir -p "$output" /var/cache/neo-packages
-mkosi --directory "$work/image" --force \
+mkdir -p "$output" /var/cache/neo-packages /var/cache/neo-zig
+mkosi --directory "$work/neo/image" --force \
 	--image-version "$version" \
 	--snapshot "$snapshot" \
 	--source-date-epoch "$epoch" \
 	--package-cache-directory /var/cache/neo-packages \
+	--build-directory /var/cache/neo-zig \
 	--workspace-directory /var/tmp \
 	--output-directory "$output" \
 	"$@" build

@@ -238,6 +238,15 @@ pub const Seat = struct {
                 setUpTouchpad(device);
                 server.pointer.cursor.attachInputDevice(device);
 
+                // Neo in a window of another desktop has a pointer for each display.
+                const name = @as(*const ?[*:0]const u8, @ptrCast(&device.toPointer().output_name)).* orelse return;
+
+                for (server.outputs.items) |output| {
+
+                    if (std.mem.orderZ(u8, output.wlr_output.name, name) == .eq) server.pointer.cursor.mapInputToOutput(device, output.wlr_output);
+
+                }
+
             },
             else => {},
 

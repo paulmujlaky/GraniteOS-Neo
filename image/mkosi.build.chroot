@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+
+export ZIG_GLOBAL_CACHE_DIR=$BUILDDIR/zig
+export ZIG_LOCAL_CACHE_DIR=$BUILDDIR/neo
+
+# Zig installs under mkosi's $DESTDIR by itself. x86_64_v2 covers every processor Neo supports, and safety checks stay on.
+zig build --prefix /usr -Dcpu=x86_64_v2 -Doptimize=ReleaseSafe -Dstrip

@@ -798,7 +798,6 @@ pub const Window = struct {
 
     }
 
-    /// Shows or hides it at once.
     /// Whether nothing behind it can show, now that it is fullscreen.
     pub fn fillsDisplay(self: *const Window) bool {
 
@@ -820,6 +819,7 @@ pub const Window = struct {
 
     }
 
+    /// Shows or hides it at once.
     pub fn updateVisible(self: *Window) void {
 
         self.transition = null;

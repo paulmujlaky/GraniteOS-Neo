@@ -550,7 +550,10 @@ pub const Server = struct {
 
                 }
 
-                output.add(.{ head.state.x, head.state.y }) catch log.err("no memory to place {s}", .{output.wlr_output.name});
+                // A display coming back on has no place of its own yet, and settings then ask for the corner.
+                const taken = !output.placed and self.outputAt(tile.float(head.state.x), tile.float(head.state.y)) != null;
+
+                output.add(if (taken) null else .{ head.state.x, head.state.y }) catch log.err("no memory to place {s}", .{output.wlr_output.name});
 
             }
 

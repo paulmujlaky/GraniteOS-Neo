@@ -6,12 +6,14 @@ pub fn build(b: *std.Build) void {
 
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const strip = b.option(bool, "strip", "Leave out debug information, which differs from build to build");
 
     const compositor = b.createModule(.{
 
         .root_source_file = b.path("src/compositor/main.zig"),
         .target = target,
         .optimize = optimize,
+        .strip = strip,
         .link_libc = true,
 
     });
