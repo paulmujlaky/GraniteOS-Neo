@@ -54,7 +54,28 @@ wlroots 0.20 handles displays, input, and protocols. SceneFX 0.5 adds blur, shad
 
 - **Why:** full control over look and motion without writing display and protocol code.
 - **Cost:** wlroots breaks its API between releases, so wlroots, SceneFX, and the Zig bindings must be upgraded together. SceneFX also replaces the wlroots renderer, so HDR has to wait.
-- **Risk:** the Arch community carries a patch for wlroots on VMware's graphics driver. Test this first.
+- **VMware:** its graphics driver reports an error when wlroots test-imports an app's buffer, and wlroots then disconnects the app. Arch users patch wlroots for this. Neo skips the test through wlroots' own API instead. This worked against a simulated fault; real VMware is still to be tested.
+- **VMware limit:** resizing the VMware window does not change the display mode, because wlroots ignores that event. Set the mode with `wlr-randr`.
+- The scene draws what windows hide, because Quartz blurs it. Only a fullscreen app removes what is behind it, and its frames can then go straight to the display.
+
+### Title bars: Neo's, unless the app insists
+
+Apps that say they draw their own title bar keep it, with Neo's corners and shadow. Apps that ask for one, and X11 apps, get Neo's.
+
+- **Why:** windows look alike wherever the app allows it, and GTK apps do not get two title bars.
+- **Cost:** GTK apps with header bars keep their own look.
+
+### Workspaces: dynamic, across all displays
+
+Every display switches at once. There is always one empty workspace at the end, and others close when they empty.
+
+- **Why:** nothing to set up, and a workspace stays one task even on two displays.
+
+### Scaling and refresh rate
+
+- A new display starts at its native resolution and highest refresh rate, with a scale picked from its size in steps of 25%.
+- X11 apps are drawn at 100% and enlarged, so they are soft on scaled displays.
+- Variable refresh rate is on only while a fullscreen app is in front, because some displays flicker when it varies on a desktop.
 
 ### Toolkit: new, in Zig
 
@@ -79,6 +100,8 @@ Not discussed in detail, and open to change.
 
 - systemd, PipeWire, NetworkManager, BlueZ, and Flatpak portals run underneath. Settings controls them.
 - Use the Zig version that the wlroots bindings target, currently 0.17.
+- Title bars use Nimbus Sans, the free Helvetica match in `gsfonts`.
+- Neo's programs are built inside the image build, without debug information, because that differs between builds.
 - Test in VMware first, then on the i9-9900K / RTX 2060 desktop.
 
 ## Open

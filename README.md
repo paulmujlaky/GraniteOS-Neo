@@ -13,7 +13,9 @@ A clean, fresh, and practical Linux-based operating system. Part of the GraniteO
 
 ## Status
 
-Early. The image boots to a text login in VMware, updates itself, and rolls back from a broken update. There is no desktop yet.
+Early. The image boots to a text login in VMware, updates itself, and rolls back from a broken update.
+
+The compositor runs Wayland and X11 apps with snapping, workspaces, and several displays. It is tested in QEMU, not yet in VMware or on real hardware. There is no shell, so only test images start it.
 
 ## Build
 
@@ -32,13 +34,20 @@ Build the image into `/var/lib/neo-build` inside WSL:
 wsl -d neo-build -u root -- bash tools/build
 ```
 
-Add a version and `--profile dev` for a test image, with the account `neo`, password `neo`, a serial console, and updates from a local folder:
+Add a version and `--profile dev` for a test image. It starts the desktop with a terminal, and has the account `neo`, password `neo`, a serial console, and updates from a local folder:
 
 ```powershell
 wsl -d neo-build -u root -- bash tools/build 20261228.1 --profile dev
 ```
 
 The version is the Arch snapshot date and a build number. The default is in `image/mkosi.version`.
+
+To work on the compositor alone, use Zig 0.17 with the packages `pango`, `scenefx`, `wayland-protocols`, and `wlroots0.20`. It opens in a window under another Wayland desktop:
+
+```sh
+zig build test
+zig build run -- foot
+```
 
 ## Run
 
@@ -55,3 +64,20 @@ sudo /usr/lib/systemd/systemd-sysupdate update --reboot
 ```
 
 To go back by hand, hold Space during startup and pick the older version.
+
+## Use
+
+| Keys | Action |
+| --- | --- |
+| Super + arrows | Snap to halves and quarters, maximize, restore, or minimize |
+| Super + Shift + arrows | Move the window to the next display |
+| Ctrl + Super + Left or Right | Switch workspace |
+| Ctrl + Super + Shift + Left or Right | Switch workspace and take the window along |
+| Alt + Tab | Switch window |
+| Alt + F4 | Close the window |
+| Ctrl + Alt + T | Open a terminal, in test images |
+| Ctrl + Alt + F2 | Text login. Ctrl + Alt + F1 returns |
+
+Drag a title bar to a display's edge or corner to snap, and double-click it to maximize.
+
+`wlr-randr`, in test images, changes resolution, scale, and position, and switches displays off and on.

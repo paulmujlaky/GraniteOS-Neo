@@ -13,10 +13,11 @@ Reach a system usable for real work by Milestone 4, then widen.
 ## Milestone 2: Compositor
 
 - [ ] Displays, keyboard, and pointer through wlroots, in VMware and on NVIDIA.
-- [ ] Wayland and X11 app windows.
-- [ ] Moving, resizing, snapping, and workspaces.
-- [ ] Quartz, shadows, rounded corners, and animation.
-- [ ] Multiple displays, fractional scaling, and variable refresh rate.
+- [x] Wayland and X11 app windows.
+- [x] Moving, resizing, snapping, and workspaces.
+- [x] Quartz, shadows, rounded corners, and animation.
+- [x] Multiple displays and fractional scaling.
+- [ ] Variable refresh rate, on a display that has it.
 
 ## Milestone 3: Toolkit and Shell
 

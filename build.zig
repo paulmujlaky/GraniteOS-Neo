@@ -52,6 +52,11 @@ pub fn build(b: *std.Build) void {
 
     b.installArtifact(executable);
 
+    const run = b.addRunArtifact(executable);
+
+    run.addPassthruArgs();
+    b.step("run", "Run the compositor").dependOn(&run.step);
+
     const tests = b.addTest(.{
 
         .root_module = b.createModule(.{
