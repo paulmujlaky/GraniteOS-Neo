@@ -41,6 +41,9 @@ pub const Shape = struct {
     /// Covers the whole display, over black.
     fullscreen: bool = false,
 
+    /// Whether a fullscreen app leaves none of the black behind it in sight.
+    filled: bool = false,
+
 };
 
 /// How far the frame reaches past the content on each side.
@@ -190,7 +193,7 @@ pub const Frame = struct {
 
         self.shadow.node.setEnabled(shape.shadowed and !shape.fullscreen);
         self.quartz.blur.node.setEnabled(titled);
-        self.quartz.tint.node.setEnabled(titled or shape.fullscreen);
+        self.quartz.tint.node.setEnabled(titled or shape.fullscreen and !shape.filled);
         self.border.node.setEnabled(titled);
         self.bar.node.setEnabled(titled);
 

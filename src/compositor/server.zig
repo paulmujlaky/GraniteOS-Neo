@@ -96,6 +96,9 @@ pub const Server = struct {
         quartz.init(scene);
         scene.restack_xwayland_surfaces = true;
 
+        // Quartz blurs what lies behind it, which the scene must then draw even where a window hides it.
+        scene.private.calculate_visibility = false;
+
         self.* = .{
 
             .wl_server = wl_server,

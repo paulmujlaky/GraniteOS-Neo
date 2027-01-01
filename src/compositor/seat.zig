@@ -184,7 +184,19 @@ pub const Seat = struct {
 
         const keyboard = &self.keyboards.keyboard;
 
-        self.wlr_seat.keyboardNotifyEnter(surface, keyboard.keycodes[0..keyboard.num_keycodes], &keyboard.modifiers);
+        var held: [keyboard.keycodes.len]u32 = undefined;
+        var count: usize = 0;
+
+        for (keyboard.keycodes[0..keyboard.num_keycodes]) |key| {
+
+            if (key < self.taken.capacity() and self.taken.isSet(key)) continue;
+
+            held[count] = key;
+            count += 1;
+
+        }
+
+        self.wlr_seat.keyboardNotifyEnter(surface, held[0..count], &keyboard.modifiers);
 
     }
 
@@ -256,12 +268,10 @@ pub const Seat = struct {
 
         if (event.state == .pressed) {
 
-            if (self.shortcut(event.keycode + 8)) {
-
-                if (known) self.taken.set(event.keycode);
-                return;
-
-            }
+            // Taken before it acts, since it may bring up an app that is then told which keys are down.
+            if (known) self.taken.set(event.keycode);
+            if (self.shortcut(event.keycode + 8)) return;
+            if (known) self.taken.unset(event.keycode);
 
         } else if (known and self.taken.isSet(event.keycode)) {
 

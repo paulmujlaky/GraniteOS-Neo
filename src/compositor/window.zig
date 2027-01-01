@@ -18,6 +18,7 @@ const Transition = motion.Transition;
 const Workspace = @import("workspaces.zig").Workspace;
 const X11Window = @import("x11.zig").X11Window;
 
+const pixman = @import("pixman");
 const wlr = @import("wlroots");
 
 const server = &@import("server.zig").server;
@@ -798,6 +799,27 @@ pub const Window = struct {
     }
 
     /// Shows or hides it at once.
+    /// Whether nothing behind it can show, now that it is fullscreen.
+    pub fn fillsDisplay(self: *const Window) bool {
+
+        if (!self.fullscreen or self.transition != null) return false;
+
+        const shown = self.picture();
+        if (shown.width != self.area.width or shown.height != self.area.height) return false;
+
+        var box = pixman.Box32{
+
+            .x1 = shown.x,
+            .y1 = shown.y,
+            .x2 = shown.x + shown.width,
+            .y2 = shown.y + shown.height,
+
+        };
+
+        return self.mainSurface().opaque_region.containsRectangle(&box) == .in;
+
+    }
+
     pub fn updateVisible(self: *Window) void {
 
         self.transition = null;

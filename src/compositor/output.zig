@@ -250,12 +250,38 @@ pub const Output = struct {
 
     }
 
+    /// Leaves out what a fullscreen app hides, so that its frames may go straight to the display.
+    fn skipHidden(self: *Output) void {
+
+        const front = server.fullscreenOn(self);
+        const alone = if (front) |window| window.fillsDisplay() else false;
+
+        if (front) |window| if (window.frame.shape.filled != alone) {
+
+            window.frame.shape.filled = alone;
+            window.redraw();
+
+        };
+
+        self.backdrop.node.setEnabled(!alone);
+
+        for (server.stack.items) |window| {
+
+            if (window.output != self or window.transition != null or !window.visible()) continue;
+
+            window.frame.tree.node.setEnabled(window == front or !alone);
+
+        }
+
+    }
+
     fn onFrame(listener: *wl.Listener(*wlr.Output), _: *wlr.Output) void {
 
         const self: *Output = @fieldParentPtr("frame", listener);
 
         server.animate();
         self.setRate();
+        self.skipHidden();
 
         _ = self.scene_output.commit(null);
 
